@@ -1,0 +1,119 @@
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  annotations:
+    run.googleapis.com/client-name: gcloud
+    run.googleapis.com/client-version: 537.0.0
+    run.googleapis.com/ingress: all
+    run.googleapis.com/ingress-status: all
+    run.googleapis.com/operation-id: 7bc2e63a-1a80-4c48-a8b2-ffc593b914a2
+    run.googleapis.com/urls: '["https://gemma-vllm-fuse-service-344622490342.europe-west4.run.app","https://gemma-vllm-fuse-service-txpzqwwbwa-ez.a.run.app"]'
+    serving.knative.dev/creator: 344622490342-compute@developer.gserviceaccount.com
+    serving.knative.dev/lastModifier: sj.olayinka@gmail.com
+  creationTimestamp: '2025-09-08T20:27:19.803661Z'
+  generation: 3
+  labels:
+    cloud.googleapis.com/location: europe-west4
+    codelab: agentverse
+  name: gemma-vllm-fuse-service
+  namespace: '344622490342'
+  resourceVersion: AAY+U7mlcqM
+  selfLink: /apis/serving.knative.dev/v1/namespaces/344622490342/services/gemma-vllm-fuse-service
+  uid: dc0e6414-8a67-4b1a-94a7-1e77ef7e062b
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/maxScale: '1'
+        autoscaling.knative.dev/minScale: '1'
+        run.googleapis.com/client-name: gcloud
+        run.googleapis.com/client-version: 537.0.0
+        run.googleapis.com/container-dependencies: '{"collector":["app"]}'
+        run.googleapis.com/cpu-throttling: 'false'
+        run.googleapis.com/execution-environment: gen2
+        run.googleapis.com/gpu-zonal-redundancy-disabled: 'true'
+        run.googleapis.com/network-interfaces: '[{"network":"default","subnetwork":"default"}]'
+        run.googleapis.com/secrets: vllm-monitor-config:projects/mindful-faculty-471517-q0/secrets/vllm-monitor-config
+        run.googleapis.com/startup-cpu-boost: 'true'
+        run.googleapis.com/vpc-access-egress: all-traffic
+      labels:
+        run.googleapis.com/startupProbeType: Custom
+    spec:
+      containerConcurrency: 4
+      containers:
+      - args:
+        - --host=0.0.0.0
+        - --port=8000
+        - --model=/mnt/models/gemma-3-1b-it
+        - --trust-remote-code
+        - --gpu-memory-utilization=0.9
+        image: europe-west4-docker.pkg.dev/mindful-faculty-471517-q0/agentverse-repo/gemma-vllm-fuse-service:latest
+        name: app
+        ports:
+        - containerPort: 8000
+          name: http1
+        resources:
+          limits:
+            cpu: '4'
+            memory: 16Gi
+            nvidia.com/gpu: '1'
+        startupProbe:
+          failureThreshold: 10
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 180
+          periodSeconds: 60
+          timeoutSeconds: 60
+        volumeMounts:
+        - mountPath: /mnt/models
+          name: gcs-models
+      - image: us-docker.pkg.dev/cloud-ops-agents-artifacts/cloud-run-gmp-sidecar/cloud-run-gmp-sidecar:1.2.0
+        name: collector
+        resources:
+          limits:
+            cpu: 1000m
+            memory: 256Mi
+        volumeMounts:
+        - mountPath: /etc/rungmp/
+          name: config
+      nodeSelector:
+        run.googleapis.com/accelerator: nvidia-l4
+      serviceAccountName: 344622490342-compute@developer.gserviceaccount.com
+      timeoutSeconds: 3600
+      volumes:
+      - csi:
+          driver: gcsfuse.run.googleapis.com
+          volumeAttributes:
+            bucketName: mindful-faculty-471517-q0-bastion
+        name: gcs-models
+      - name: config
+        secret:
+          items:
+          - key: latest
+            path: config.yaml
+          secretName: vllm-monitor-config
+  traffic:
+  - latestRevision: true
+    percent: 100
+status:
+  address:
+    url: https://gemma-vllm-fuse-service-txpzqwwbwa-ez.a.run.app
+  conditions:
+  - lastTransitionTime: '2025-09-09T00:52:58.099363Z'
+    status: 'True'
+    type: Ready
+  - lastTransitionTime: '2025-09-09T00:52:57.222933Z'
+    status: 'True'
+    type: ConfigurationsReady
+  - lastTransitionTime: '2025-09-09T00:52:58.071133Z'
+    status: 'True'
+    type: RoutesReady
+  latestCreatedRevisionName: gemma-vllm-fuse-service-00003-dfl
+  latestReadyRevisionName: gemma-vllm-fuse-service-00003-dfl
+  observedGeneration: 3
+  traffic:
+  - latestRevision: true
+    percent: 100
+    revisionName: gemma-vllm-fuse-service-00003-dfl
+  url: https://gemma-vllm-fuse-service-txpzqwwbwa-ez.a.run.app

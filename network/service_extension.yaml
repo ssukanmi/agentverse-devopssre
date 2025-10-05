@@ -1,0 +1,33 @@
+name: model-armor-unified-ext
+loadBalancingScheme: EXTERNAL_MANAGED
+forwardingRules:
+- https://www.googleapis.com/compute/v1/projects/mindful-faculty-471517-q0/regions/europe-west4/forwardingRules/agentverse-forwarding-rule
+extensionChains:
+- name: "chain-model-armor-unified"
+  matchCondition:
+    celExpression: 'request.path.startsWith("/v1/") || request.path.startsWith("/api/")'
+  extensions:
+  - name: model-armor-interceptor
+    service: modelarmor.europe-west4.rep.googleapis.com
+    failOpen: true
+    supportedEvents:
+    - REQUEST_HEADERS
+    - REQUEST_BODY
+    - RESPONSE_BODY
+    - REQUEST_TRAILERS
+    - RESPONSE_TRAILERS
+    timeout: 10s
+    metadata:
+      model_armor_settings: |
+        [
+          {
+            "model": "/mnt/models/gemma-3-1b-it",
+            "model_response_template_id": "projects/mindful-faculty-471517-q0/locations/europe-west4/templates/mindful-faculty-471517-q0_ARMOR_ID",
+            "user_prompt_template_id": "projects/mindful-faculty-471517-q0/locations/europe-west4/templates/mindful-faculty-471517-q0_ARMOR_ID"
+          },
+          {
+            "model": "gemma:2b",
+            "model_response_template_id": "projects/mindful-faculty-471517-q0/locations/europe-west4/templates/mindful-faculty-471517-q0_ARMOR_ID",
+            "user_prompt_template_id": "projects/mindful-faculty-471517-q0/locations/europe-west4/templates/mindful-faculty-471517-q0_ARMOR_ID"
+          }
+        ]

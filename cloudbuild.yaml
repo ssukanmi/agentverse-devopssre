@@ -1,0 +1,46 @@
+# Define substitutions
+steps:
+# --- Step 1:  Docker Builds ---
+
+# Build guardian agent 
+- id: 'build-guardian'
+  name: 'gcr.io/cloud-builders/docker'
+  waitFor: ["-"]
+  args:
+    - 'build'
+    - '-t'
+    - 'europe-west4-docker.pkg.dev/mindful-faculty-471517-q0/agentverse-repo/guardian-agent:latest'
+    - '-f'
+    - './guardian/Dockerfile'
+    - '.'
+
+# --- Step 2:  Docker Pushes ---
+- id: 'push-guardian'
+  name: 'gcr.io/cloud-builders/docker'
+  waitFor: ['build-guardian'] 
+  args:
+    - 'push'
+    - 'europe-west4-docker.pkg.dev/mindful-faculty-471517-q0/agentverse-repo/guardian-agent:latest'
+
+
+# --- Step 3: Deployments ---
+# Deploy guardian agent
+- id: 'deploy-guardian'
+  name: 'gcr.io/cloud-builders/gcloud'
+  waitFor: ['push-guardian'] 
+  args:
+    - 'run'
+    - 'deploy'
+    - 'guardian-agent'
+    - '--image=europe-west4-docker.pkg.dev/mindful-faculty-471517-q0/agentverse-repo/guardian-agent:latest'
+    - '--platform=managed'
+    - '--labels=codelab=agentverse'
+    - '--timeout=3600'
+    - '--region=europe-west4'
+    - '--allow-unauthenticated'
+    - '--project=mindful-faculty-471517-q0'
+    - '--set-env-vars=VLLM_URL=https://gemma-vllm-fuse-service-txpzqwwbwa-ez.a.run.app,VLLM_MODEL_NAME=/mnt/models/gemma-3-1b-it,_VLLM_LB_URL=https://gemma-vllm-fuse-service-txpzqwwbwa-ez.a.run.app/v1,GOOGLE_CLOUD_PROJECT=mindful-faculty-471517-q0,GOOGLE_CLOUD_LOCATION=europe-west4,A2A_HOST=0.0.0.0,A2A_PORT=8080,PUBLIC_URL=https://guardian-agent-344622490342.europe-west4.run.app,SSL_VERIFY=False'
+    - '--min-instances=1'
+  env: 
+    - 'GOOGLE_CLOUD_PROJECT=mindful-faculty-471517-q0'
+

@@ -1,0 +1,35 @@
+# The Rune of Automated Forging for the "Baked-In" Ollama Golem
+substitutions:
+  _REGION: "${REGION}" 
+  _REPO_NAME: "agentverse-repo"
+  _PROJECT_ID: ""
+steps:
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['build', '-t', '${_REGION}-docker.pkg.dev/${_PROJECT_ID}/${_REPO_NAME}/gemma-ollama-baked-service:latest', '.']
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', '${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO_NAME}/gemma-ollama-baked-service:latest']
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: gcloud
+    args:
+      - 'run'
+      - 'deploy'
+      - 'gemma-ollama-baked-service'
+      - '--image=${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO_NAME}/gemma-ollama-baked-service:latest'
+      - '--region=${_REGION}'
+      - '--platform=managed'
+      - '--cpu=4'
+      - '--memory=16Gi'
+      - '--gpu=1'
+      - '--gpu-type=nvidia-l4'
+      - '--no-gpu-zonal-redundancy'
+      - '--labels=codelab=agentverse'
+      - '--port=11434'
+      - '--timeout=3600'
+      - '--concurrency=4'
+      - '--set-env-vars=OLLAMA_NUM_PARALLEL=4'
+      - '--no-cpu-throttling'
+      - '--allow-unauthenticated' 
+      - '--max-instances=1'
+      - '--min-instances=1'
+images:
+  - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO_NAME}/gemma-ollama-baked-service:latest'

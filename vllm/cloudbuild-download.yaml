@@ -1,0 +1,60 @@
+# This build step downloads the specified model and copies it to GCS.
+substitutions:
+  _MODEL_ID: "google/gemma-3-1b-it" # Model to download
+  _MODELS_BUCKET: ""                 # Must be provided at build time
+
+steps:
+# Step 1: Pre-flight check to ensure _MODELS_BUCKET is set.
+- name: 'alpine'
+  id: 'Check Variables'
+  entrypoint: 'sh'
+  args:
+  - '-c'
+  - |
+    if [ -z "${_MODELS_BUCKET}" ]; then
+      echo "ERROR: _MODELS_BUCKET substitution is empty. Please provide a value."
+      exit 1
+    fi
+    echo "Pre-flight checks passed."
+
+# Step 2: Login to Hugging Face and download the model files
+- name: 'python:3.12-slim'
+  id: 'Download Model'
+  entrypoint: 'bash'
+  args:
+  - '-c'
+  - |
+    set -e
+    echo "----> Installing Hugging Face Hub library..."
+    pip install huggingface_hub[hf_transfer] --quiet
+    
+    export HF_HUB_ENABLE_HF_TRANSFER=1
+    
+    echo "----> Logging in to Hugging Face CLI..."
+    hf auth login --token $$HF_TOKEN
+    echo "----> Login successful."
+
+    echo "----> Downloading model ${_MODEL_ID}..."
+    # The --resume-download flag has been removed as it's not supported by the new 'hf' command.
+    hf download \
+      --repo-type model \
+      --local-dir /workspace/${_MODEL_ID} \
+      ${_MODEL_ID}
+    echo "----> Download complete."
+  secretEnv: ['HF_TOKEN']
+
+# Step 3: Copy the downloaded model to the GCS bucket
+- name: 'gcr.io/cloud-builders/gcloud'
+  id: 'Copy to GCS'
+  args:
+  - 'storage'
+  - 'cp'
+  - '-r'
+  - '/workspace/${_MODEL_ID}'
+  - 'gs://${_MODELS_BUCKET}/'
+
+# Make the secret's value available to the build environment.
+availableSecrets:
+  secretManager:
+  - versionName: projects/${PROJECT_ID}/secrets/hf-secret/versions/latest
+    env: 'HF_TOKEN'
